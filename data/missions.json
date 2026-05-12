@@ -1,0 +1,27 @@
+[
+  {
+    "id": "mission-command-center-v01",
+    "title": "Build Neverland Playground v0.1",
+    "owner": "beat",
+    "stage": "active",
+    "checklist": [
+      {
+        "id": "item-agent-registry",
+        "text": "Create agent registry",
+        "done": true
+      },
+      {
+        "id": "item-terminal-control",
+        "text": "Wire terminal control",
+        "done": true
+      },
+      {
+        "id": "item-missions",
+        "text": "Create mission board",
+        "done": true
+      }
+    ],
+    "createdAt": "2026-05-12T22:46:42.750Z",
+    "updatedAt": "2026-05-12T22:46:42.750Z"
+  }
+]

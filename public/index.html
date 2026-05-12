@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Neverland Playground</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Neverland Playground</p>
+          <h1>Command Center</h1>
+        </div>
+        <div class="top-actions">
+          <button id="refreshAgents" class="ghost">Refresh</button>
+          <button id="wakeAll" class="primary">Wake All</button>
+        </div>
+      </header>
+
+      <section class="grid">
+        <aside class="panel agents-panel">
+          <div class="panel-title">Fleet</div>
+          <div id="agents" class="agent-list"></div>
+        </aside>
+
+        <section class="panel command-panel">
+          <div class="panel-title">Terminal Chat</div>
+          <div id="selectedAgent" class="selected-agent"></div>
+          <div id="chatLog" class="chat-log"></div>
+          <div class="composer">
+            <textarea id="messageInput" rows="3" placeholder="Send a terminal message..."></textarea>
+            <button id="sendMessage" class="primary">Send</button>
+          </div>
+        </section>
+
+        <section class="panel pane-panel">
+          <div class="panel-title row">
+            <span>Pane Preview</span>
+            <button id="peekPane" class="ghost small">Peek</button>
+          </div>
+          <pre id="paneOutput" class="pane-output">Select an agent, then peek.</pre>
+        </section>
+
+        <section class="panel mission-panel">
+          <div class="panel-title">Missions</div>
+          <form id="missionForm" class="mission-form">
+            <input id="missionTitle" placeholder="New mission title">
+            <select id="missionOwner"></select>
+            <button class="primary" type="submit">Add</button>
+          </form>
+          <div id="missions" class="mission-board"></div>
+        </section>
+
+        <section class="panel activity-panel">
+          <div class="panel-title">Activity</div>
+          <div id="activity" class="activity-list"></div>
+        </section>
+      </section>
+    </main>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
