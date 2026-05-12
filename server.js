@@ -10,6 +10,7 @@ import {
   listActivity,
   listMessages,
   listMissions,
+  saveMessages,
   saveMissions,
   writeJson
 } from './lib/store.js';
@@ -96,6 +97,71 @@ function publicAgent(agent) {
   };
 }
 
+function extractReply(output, promptText) {
+  if (!promptText) return '';
+  const candidates = [
+    promptText,
+    promptText.slice(Math.max(0, promptText.length - 80)),
+    promptText.split(/\s+/).slice(-8).join(' ')
+  ].filter((candidate) => candidate.length >= 12);
+  const marker = candidates.find((candidate) => output.includes(candidate));
+  if (!marker) return '';
+  const after = output.slice(output.lastIndexOf(marker) + marker.length);
+  const lines = after
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .filter((line) => !line.startsWith('›'))
+    .filter((line) => !line.startsWith('• Ran '))
+    .filter((line) => !line.startsWith('└ '))
+    .filter((line) => !line.startsWith('─'))
+    .filter((line) => !line.includes('Use /skills to list available skills'))
+    .filter((line) => !line.includes('default · ~/repos/'))
+    .filter((line) => !line.includes('Working ('))
+    .filter((line) => !line.includes('background terminals running'));
+  return lines.join('\n').trim();
+}
+
+async function syncPaneReply(agent) {
+  const messages = listMessages();
+  const lastOut = [...messages].reverse().find((message) =>
+    message.agentId === agent.id &&
+    message.direction === 'out' &&
+    !messages.some((candidate) => candidate.replyTo === message.id)
+  );
+  if (!lastOut) return null;
+  if (messages.some((message) => message.replyTo === lastOut.id)) return null;
+
+  const pane = await run('maw', ['peek', agent.session], 10_000);
+  if (!pane.ok) return null;
+  const output = stripAnsi(pane.stdout || '');
+  const reply = extractReply(output, lastOut.text);
+  if (!reply) return null;
+
+  const inbound = {
+    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    ts: new Date().toISOString(),
+    direction: 'in',
+    agentId: agent.id,
+    agentName: agent.name,
+    text: reply,
+    delivered: true,
+    replyTo: lastOut.id
+  };
+  messages.push(inbound);
+  saveMessages(messages);
+  return inbound;
+}
+
+async function waitForPaneReply(agent, attempts = 8) {
+  for (let i = 0; i < attempts; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const reply = await syncPaneReply(agent);
+    if (reply) return reply;
+  }
+  return null;
+}
+
 async function wakeAgent(agent) {
   const result = await run('maw', ['wake', agent.wakeName], 45_000);
   appendActivity({
@@ -141,6 +207,9 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/messages') {
+    for (const agent of agents) {
+      await syncPaneReply(agent);
+    }
     return sendJson(res, 200, { messages: listMessages() });
   }
 
@@ -166,6 +235,9 @@ async function handleApi(req, res, url) {
       message.delivered = result.ok;
       const messages = listMessages().map((item) => item.id === message.id ? message : item);
       writeJson('messages.json', messages);
+      if (result.ok) {
+        waitForPaneReply(agent).catch(() => {});
+      }
     }
 
     return sendJson(res, result.ok ? 200 : 502, {
@@ -261,6 +333,7 @@ async function handleApi(req, res, url) {
     const agent = findAgent(decodeURIComponent(paneMatch[1]));
     if (!agent) return sendJson(res, 404, { ok: false, error: 'unknown agent' });
     const result = await run('maw', ['peek', agent.session], 10_000);
+    await syncPaneReply(agent);
     return sendJson(res, result.ok ? 200 : 502, {
       ok: result.ok,
       output: stripAnsi(result.stdout || result.stderr || ''),

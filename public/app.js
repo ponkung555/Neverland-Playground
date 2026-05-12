@@ -83,9 +83,9 @@ function renderMessages() {
   const agent = selectedAgent();
   const messages = state.messages.filter((message) => !agent || message.agentId === agent.id);
   el.chatLog.innerHTML = messages.map((message) => `
-    <div class="bubble">
+    <div class="bubble ${message.direction === 'in' ? 'inbound' : ''}">
       ${escapeHtml(message.text)}
-      <small>${message.agentName} · ${new Date(message.ts).toLocaleTimeString()} · ${message.delivered ? 'delivered' : 'logged'}</small>
+      <small>${message.direction === 'in' ? message.agentName : 'Poon'} · ${new Date(message.ts).toLocaleTimeString()} · ${message.delivered ? 'delivered' : 'logged'}</small>
     </div>
   `).join('');
   el.chatLog.scrollTop = el.chatLog.scrollHeight;
